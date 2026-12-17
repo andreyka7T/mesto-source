@@ -1,25 +1,23 @@
-let activePopup = null;
-
 function handleEscape(event) {
   if (event.key === "Escape") {
-    closeModalWindow(activePopup);
+    const popup = document.querySelector(".popup_is-opened");
+    if (popup) closeModalWindow(popup);
   }
 }
 
 export function openModalWindow(popup) {
+  const activePopup = document.querySelector(".popup_is-opened");
   if (activePopup) {
     closeModalWindow(activePopup);
   }
-  activePopup = popup;
   popup.classList.add("popup_is-opened");
   document.addEventListener("keydown", handleEscape);
 }
 
 export function closeModalWindow(popup) {
-  if (activePopup !== popup) return;
+  if (!popup.classList.contains("popup_is-opened")) return;
   popup.classList.remove("popup_is-opened");
   document.removeEventListener("keydown", handleEscape);
-  activePopup = null;
 }
 
 export function setCloseModalWindowEventListeners(popup) {

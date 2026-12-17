@@ -1,4 +1,10 @@
-import { enableValidation, clearValidation } from "./components/validation.js";
+import {
+  enableValidation,
+  clearValidation,
+  disableSubmitButton,
+  enableSubmitButton,
+  toggleButtonState,
+} from "./components/validation.js";
 import {
   openModalWindow,
   closeModalWindow,
@@ -7,6 +13,7 @@ import {
 import {
   createCardElement,
   renderLikes,
+  setLikeButtonDisabled,
   deleteCard,
 } from "./components/card.js";
 import {
@@ -54,9 +61,7 @@ const imagePopup = document.querySelector(".popup_type_image");
 const imageElement = imagePopup.querySelector(".popup__image");
 const imageCaption = imagePopup.querySelector(".popup__caption");
 const infoPopup = document.querySelector(".popup_type_info");
-const infoTitle = infoPopup.querySelector(".popup__title");
 const infoList = infoPopup.querySelector(".popup__info");
-const likesTitle = infoPopup.querySelector(".popup__text");
 const usersList = infoPopup.querySelector(".popup__list");
 const definitionTemplate = document.querySelector(
   "#popup-info-definition-template",
@@ -108,15 +113,12 @@ function formatDate(date) {
 }
 
 function renderCardInfo({ name, owner, createdAt, likes }) {
-  infoTitle.textContent = name;
   infoList.replaceChildren(
-    createInfoString("Автор:", owner.name),
-    createInfoString("Дата создания:", formatDate(new Date(createdAt))),
-    createInfoString("Количество лайков:", likes.length),
+    createInfoString("Описание", name),
+    createInfoString("Дата создания", formatDate(new Date(createdAt))),
+    createInfoString("Владелец", owner.name),
+    createInfoString("Количество лайков", likes.length),
   );
-  likesTitle.textContent = likes.length
-    ? "Понравилось:"
-    : "Пока никто не поставил лайк";
   usersList.replaceChildren(...likes.map(createUserPreview));
 }
 
@@ -143,15 +145,15 @@ function handleInfoClick(cardId) {
 }
 
 function handleLikeClick(cardId, controls, isLiked) {
-  controls.button.disabled = true;
+  setLikeButtonDisabled(controls, true);
   statusMessage.textContent = "";
   changeLikeCardStatus(cardId, isLiked)
-    .then(({ likes }) => renderLikes(controls, likes, userId))
+    .then((card) => renderLikes(controls, card, userId))
     .catch((error) => {
       statusMessage.textContent = "Не удалось обновить лайк. " + error.message;
     })
     .finally(() => {
-      controls.button.disabled = false;
+      setLikeButtonDisabled(controls, false);
     });
 }
 
@@ -174,24 +176,31 @@ function fillProfileForm() {
 }
 
 function setLoading(form, button, inputs, isLoading, label) {
-  button.disabled = isLoading;
   button.textContent = label;
   form.setAttribute("aria-busy", String(isLoading));
   inputs.forEach((input) => {
     input.readOnly = isLoading;
   });
+  if (isLoading) {
+    disableSubmitButton(button, validationSettings);
+  } else if (inputs.length) {
+    toggleButtonState(inputs, button, validationSettings);
+  } else {
+    enableSubmitButton(button, validationSettings);
+  }
 }
 
 function setupForm(popup, { loadingText, prepare, send, onSuccess }) {
   const form = popup.querySelector(validationSettings.formSelector);
-  const inputs = form.querySelectorAll(validationSettings.inputSelector);
+  const inputs = Array.from(form.querySelectorAll(validationSettings.inputSelector));
   const button = form.querySelector(validationSettings.submitButtonSelector);
   const errorMessage = form.querySelector(".request-error");
   const buttonText = button.textContent.trim();
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (button.disabled || !form.checkValidity()) return;
+    if (form.getAttribute("aria-busy") === "true") return;
+    if (button.disabled) return;
     errorMessage.textContent = "";
     setLoading(form, button, inputs, true, loadingText);
     send()

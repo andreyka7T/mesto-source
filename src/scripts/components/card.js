@@ -2,7 +2,11 @@ const cardTemplate = document
   .querySelector("#card-template")
   .content.querySelector(".card");
 
-export function renderLikes({ button, count }, likes, userId) {
+export function setLikeButtonDisabled({ button }, disabled) {
+  button.disabled = disabled;
+}
+
+export function renderLikes({ button, count }, { likes }, userId) {
   const isLiked = likes.some((user) => user._id === userId);
   button.classList.toggle("card__like-button_is-active", isLiked);
   button.setAttribute("aria-pressed", String(isLiked));
@@ -14,10 +18,11 @@ export function deleteCard(element) {
 }
 
 export function createCardElement(
-  { _id: cardId, name, link, likes, owner },
+  card,
   userId,
   { onPreview, onLike, onDelete, onInfo },
 ) {
+  const { _id: cardId, name, link, owner } = card;
   const element = cardTemplate.cloneNode(true);
   const title = element.querySelector(".card__title");
   const image = element.querySelector(".card__image");
@@ -33,7 +38,7 @@ export function createCardElement(
   title.textContent = name;
   image.alt = name;
   image.src = link;
-  renderLikes(controls, likes, userId);
+  renderLikes(controls, card, userId);
 
   controls.button.addEventListener("click", () => {
     const isLiked = controls.button.getAttribute("aria-pressed") === "true";
